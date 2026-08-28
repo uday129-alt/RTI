@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 16px;
+  }
+  
+  body {
+    font-family: Calibri, Arial, sans-serif;
+    font-weight: 400;
+    font-size: 1rem;
+    line-height: 1.5;
+    @apply bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col selection:bg-amber-100 selection:text-amber-900;
+  }
+
+  input, button, select, textarea {
+    font-family: Calibri, Arial, sans-serif;
+    font-weight: 400;
+  }
+
+  /* Accessible focus indicators */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-amber-600 ring-offset-2;
+  }
+}
+
+/* Public Service UI Components with Calibri & 44px+ touch targets */
+.gov-card {
+  @apply bg-white border border-slate-300 rounded-lg shadow-sm p-6;
+}
+
+.gov-card-interactive {
+  @apply gov-card hover:border-slate-400 hover:shadow transition-all duration-200;
+}
+
+.gov-banner-info {
+  @apply bg-blue-50 border border-blue-200 text-blue-950 rounded-lg p-4 text-base flex items-start gap-3;
+}
+
+.gov-banner-notice {
+  @apply bg-amber-50 border border-amber-300 text-amber-950 rounded-lg p-4 text-base flex items-start gap-3;
+}
+
+.gov-badge {
+  @apply inline-flex items-center gap-1 text-sm font-semibold px-3 py-1 rounded border;
+}
+
+.gov-badge-navy {
+  @apply bg-slate-900 text-white border-slate-900;
+}
+
+.gov-badge-saffron {
+  @apply bg-amber-100 text-amber-900 border-amber-300;
+}
+
+.gov-badge-green {
+  @apply bg-emerald-100 text-emerald-900 border-emerald-300;
+}
+
+.btn-primary-gov {
+  @apply bg-amber-600 hover:bg-amber-700 active:bg-amber-800 disabled:opacity-50 text-white font-bold px-6 py-3 min-h-[44px] rounded transition-colors text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer;
+}
+
+.btn-secondary-gov {
+  @apply bg-slate-800 hover:bg-slate-900 active:bg-slate-950 disabled:opacity-50 text-white font-semibold px-6 py-3 min-h-[44px] rounded transition-colors text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer;
+}
+
+.input-gov {
+  @apply bg-slate-50 border border-slate-300 focus:border-amber-600 focus:bg-white rounded px-4 py-3 min-h-[44px] text-slate-900 text-base sm:text-lg outline-none transition-all;
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220" width="160" height="220">
+  <!-- Person Figure -->
+  <circle cx="60" cy="40" r="28" fill="#0072bc" />
+  <!-- Body/Torso -->
+  <path d="M 28 82 L 92 82 L 92 186 L 28 186 Z" fill="#0072bc" />
+  
+  <!-- Document Sheet with dog-eared bottom corner -->
+  <path d="M 54 96 L 126 96 L 126 174 L 106 194 L 54 194 Z" fill="#ffffff" stroke="#0072bc" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <!-- Dog-ear fold line -->
+  <path d="M 106 194 L 106 174 L 126 174" fill="#ffffff" stroke="#0072bc" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" />
+  <!-- Document lines -->
+  <line x1="70" y1="114" x2="110" y2="114" stroke="#0072bc" stroke-width="5" stroke-linecap="round" />
+  <line x1="70" y1="128" x2="110" y2="128" stroke="#0072bc" stroke-width="5" stroke-linecap="round" />
+  <line x1="70" y1="142" x2="110" y2="142" stroke="#0072bc" stroke-width="5" stroke-linecap="round" />
+  <line x1="70" y1="156" x2="110" y2="156" stroke="#0072bc" stroke-width="5" stroke-linecap="round" />
+  <line x1="70" y1="170" x2="110" y2="170" stroke="#0072bc" stroke-width="5" stroke-linecap="round" />
+</svg>
