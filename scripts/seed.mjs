@@ -33,7 +33,9 @@ async function seed() {
 
     console.log('Seeding rti_requests...');
     await db.collection('rti_requests').deleteMany({ userId: MOCK_DEMO_USER.id });
-    await db.collection('rti_requests').insertMany(SEED_DEMO_REQUESTS);
+    if (SEED_DEMO_REQUESTS.length > 0) {
+      await db.collection('rti_requests').insertMany(SEED_DEMO_REQUESTS);
+    }
 
     console.log('Successfully seeded MongoDB Atlas!');
   } catch (err) {
