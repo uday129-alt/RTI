@@ -14,6 +14,9 @@ import { CONTROLLED_AUTHORITIES, STATE_RTI_PORTALS, SEED_PUBLIC_SOURCES } from '
 import { SUPPORTED_LANGUAGES, getLanguageByCode, SupportedLanguage } from '@/lib/languages';
 import RightPlaceCheck from '@/components/RightPlaceCheck';
 import VoiceRtiInput from '@/components/VoiceRtiInput';
+import ExistingRtiMatches from '@/components/ExistingRtiMatches';
+import { PineconeSearchResult } from '@/lib/pinecone';
+
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 
@@ -31,6 +34,7 @@ interface RtiFormState {
   authorityAiSuggested: boolean;
   authorityConfirmed: boolean;
   firstAppealEnabled: boolean;
+  enableRtiScout: boolean;
 }
 
 interface AiAuthoritySuggestion {
@@ -94,6 +98,7 @@ function RtiWizardContent() {
   const [submittedData, setSubmittedData] = useState<{ ref: string; dept: string; txnId: string } | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [formulationError, setFormulationError] = useState<string | null>(null);
 
   // Jurisdiction & Authority state
   const [jurisLoading, setJurisLoading] = useState(false);
@@ -109,6 +114,11 @@ function RtiWizardContent() {
 
   // Search Before You File state
   const [searchMatches, setSearchMatches] = useState<typeof SEED_PUBLIC_SOURCES>([]);
+  const [existingMatches, setExistingMatches] = useState<PineconeSearchResult[]>([]);
+  const [existingTopMatch, setExistingTopMatch] = useState<PineconeSearchResult | null>(null);
+  const [existingMatchCategory, setExistingMatchCategory] = useState<'HIGH' | 'POSSIBLE' | 'NONE'>('NONE');
+  const [existingVectorLoading, setExistingVectorLoading] = useState(false);
+
 
   // Payment state
   const [payment, setPayment] = useState<PaymentState>({
@@ -138,6 +148,7 @@ function RtiWizardContent() {
     authorityAiSuggested: false,
     authorityConfirmed: false,
     firstAppealEnabled: true,
+    enableRtiScout: false,
   });
 
   const [aiSuggestions, setAiSuggestions] = useState<{
@@ -273,7 +284,36 @@ function RtiWizardContent() {
       qLower.includes(src.department.toLowerCase())
     );
     setSearchMatches(matched.length > 0 ? matched : SEED_PUBLIC_SOURCES.slice(0, 2));
+
+    // Only trigger RTI Scout vector search if the citizen opted in
+    if (form.enableRtiScout) {
+      runExistingRtiSearch(form.originalRequest);
+    }
   };
+
+  const runExistingRtiSearch = async (query: string) => {
+    setExistingVectorLoading(true);
+    try {
+      const res = await fetch('/api/rti/search-existing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ citizenQuestion: query })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setExistingMatches(data.matches || []);
+        setExistingTopMatch(data.topMatch || null);
+        setExistingMatchCategory(data.matchCategory || 'NONE');
+      }
+    } catch (err) {
+      console.warn('Vector search error in wizard:', err);
+    } finally {
+      setExistingVectorLoading(false);
+    }
+  };
+
+
+
 
   const handleSelectClarification = (optionText: string) => {
     if (optionText.toLowerCase().includes('central')) {
@@ -308,23 +348,27 @@ function RtiWizardContent() {
 
   const handleStep3Next = async () => {
     setValidationError(null);
+    setFormulationError(null);
     setLoadingAi(true);
     setStep(4);
 
     try {
-      const res = await fetch('/api/ai/improve', {
+      const res = await fetch('/api/rti/formulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ originalRequest: form.originalRequest })
+        body: JSON.stringify({
+          question: form.originalRequest,
+          originalRequest: form.originalRequest
+        })
       });
 
       const data = await res.json();
-      if (res.ok && data.questions) {
+      if (res.ok && data.questions && data.questions.length > 0) {
         setAiSuggestions({
-          summary: data.summary,
+          summary: data.summary || 'RTI Question Formulation',
           questions: data.questions,
-          suggestedDepartment: data.suggestedDepartment,
-          suggestedAuthority: data.suggestedAuthority
+          suggestedDepartment: data.suggestedDepartment || form.department,
+          suggestedAuthority: data.suggestedAuthority || form.authority
         });
 
         setForm(prev => ({
@@ -332,13 +376,27 @@ function RtiWizardContent() {
           questions: data.questions,
           translatedQuestions: data.questions
         }));
+
+        if (form.rtiLanguage && form.rtiLanguage.toLowerCase() !== 'english') {
+          handleTranslateRtiLanguage(form.rtiLanguage);
+        }
+      } else {
+        setFormulationError(data.error || 'Failed to formulate RTI questions.');
       }
     } catch (err) {
-      console.warn('RTI draft AI call failed:', err);
+      console.warn('RTI formulation AI call failed:', err);
+      setFormulationError("We couldn't automatically formulate your RTI questions.");
     } finally {
       setLoadingAi(false);
     }
   };
+
+  // Auto-trigger formulation when Step 4 is active and questions are empty
+  useEffect(() => {
+    if (step === 4 && form.questions.length === 0 && !loadingAi && form.originalRequest.trim()) {
+      handleStep3Next();
+    }
+  }, [step, form.questions.length, form.originalRequest]);
 
   // Translate RTI questions into target draft language
   const handleTranslateRtiLanguage = async (targetLangName: string) => {
@@ -831,6 +889,38 @@ function RtiWizardContent() {
                     )}
                   </div>
 
+                  {/* RTI SCOUT OPT-IN CARD */}
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-5 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <input
+                        id="rtiScoutCheckbox"
+                        type="checkbox"
+                        checked={form.enableRtiScout}
+                        onChange={(e) => setForm(prev => ({ ...prev, enableRtiScout: e.target.checked }))}
+                        className="w-5 h-5 accent-amber-600 rounded mt-0.5 flex-shrink-0 cursor-pointer"
+                      />
+                      <label htmlFor="rtiScoutCheckbox" className="cursor-pointer space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 bg-amber-600 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wide">
+                            <Sparkles className="w-3 h-3" />
+                            RTI SCOUT
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-base">Was It Asked Before?</span>
+                        </div>
+                        <p className="text-sm text-slate-700 leading-relaxed">
+                          Check whether other citizens have already asked a similar RTI question — and potentially receive the information faster.
+                        </p>
+                      </label>
+                    </div>
+
+                    {form.enableRtiScout && (
+                      <div className="ml-8 bg-emerald-50 border border-emerald-300 rounded-lg px-4 py-2.5 text-xs text-emerald-900 font-semibold flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+                        <span>RTI Scout will check previous RTI records when you continue.</span>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="flex flex-col sm:flex-row gap-3">
                     <button
                       onClick={handleProceedFromJurisdiction}
@@ -1025,7 +1115,7 @@ function RtiWizardContent() {
           )}
 
           {/* ══════════════════════════════════════════════════════════
-              STEP 3: Search Before You File (Public Sources Check)
+              STEP 3: Public Sources Check + RTI Scout (optional)
           ══════════════════════════════════════════════════════════ */}
           {step === 3 && !submittedData && (
             <div className="bg-white border border-slate-300 rounded-lg p-6 sm:p-8 space-y-6 shadow-sm">
@@ -1037,8 +1127,23 @@ function RtiWizardContent() {
                 </p>
               </div>
 
-              <div className="space-y-4">
-                <h2 className="text-base font-bold text-slate-900">Official Portals &amp; Repositories</h2>
+              {/* RTI SCOUT RESULTS — only when citizen opted in */}
+              {form.enableRtiScout && (
+                <div className="space-y-3">
+                  <ExistingRtiMatches
+                    citizenQuestion={form.originalRequest}
+                    matches={existingMatches}
+                    topMatch={existingTopMatch}
+                    matchCategory={existingMatchCategory}
+                    onContinueFiling={handleStep3Next}
+                    loading={existingVectorLoading}
+                  />
+                </div>
+              )}
+
+              {/* Official Public Sources */}
+              <div className="space-y-4 pt-2 border-t border-slate-200">
+                <h2 className="text-base font-bold text-slate-900">Official Government Portals &amp; Repositories</h2>
                 {searchMatches.map((src, i) => (
                   <div key={i} className="bg-slate-50 border border-slate-300 rounded-lg p-4 space-y-2">
                     <div className="flex items-start justify-between gap-3">
@@ -1113,11 +1218,46 @@ function RtiWizardContent() {
               </div>
 
               {loadingAi || translating ? (
-                <div className="py-12 text-center text-slate-700 space-y-3">
-                  <div className="w-8 h-8 border-3 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-base font-semibold">
-                    {translating ? `Translating RTI draft into ${form.rtiLanguage}…` : 'Formulating clear RTI questions…'}
+                <div className="py-12 text-center text-slate-700 space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-8 shadow-sm">
+                  <div className="w-10 h-10 border-3 border-amber-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="text-lg font-extrabold text-slate-900">
+                    {translating ? `Translating RTI questions into ${form.rtiLanguage}…` : 'Preparing your RTI questions...'}
                   </p>
+                  <p className="text-sm text-slate-600">
+                    Formulating clear, specific RTI questions based on your request.
+                  </p>
+                </div>
+              ) : formulationError && form.questions.length === 0 ? (
+                <div className="bg-red-50 border-2 border-red-300 rounded-xl p-6 text-center space-y-4 shadow-sm">
+                  <AlertCircle className="w-10 h-10 text-red-600 mx-auto" />
+                  <div className="space-y-1">
+                    <h3 className="text-xl font-bold text-red-950">We couldn't automatically formulate your RTI questions.</h3>
+                    <p className="text-sm text-red-900">{formulationError}</p>
+                  </div>
+                  <div className="flex justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleStep3Next()}
+                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm transition-colors"
+                    >
+                      Try Again
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fallbackQ = `1. Please provide official records and certified information regarding: "${form.originalRequest}"`;
+                        setForm(prev => ({
+                          ...prev,
+                          questions: [fallbackQ],
+                          translatedQuestions: [fallbackQ]
+                        }));
+                        setFormulationError(null);
+                      }}
+                      className="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-6 py-2.5 rounded-lg text-sm transition-colors"
+                    >
+                      Use Original Question
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -1139,7 +1279,7 @@ function RtiWizardContent() {
                       </div>
                       <ul className="space-y-2 text-base text-emerald-950">
                         {(form.translatedQuestions.length > 0 ? form.translatedQuestions : form.questions).map((q, i) => (
-                          <li key={i} className="bg-white p-3 rounded border border-emerald-200 flex items-start gap-2">
+                          <li key={i} className="bg-white p-3 rounded border border-emerald-200 flex items-start gap-2 font-medium">
                             <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0 mt-0.5" />
                             <span>{q}</span>
                           </li>
@@ -1157,7 +1297,7 @@ function RtiWizardContent() {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
                     <button
                       onClick={handleUseAiWording}
-                      className="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-3 min-h-[44px] rounded text-base sm:text-lg transition-colors flex items-center justify-center gap-2"
+                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 py-3.5 min-h-[48px] rounded-lg text-base sm:text-lg transition-colors flex items-center justify-center gap-2 shadow-sm"
                     >
                       <Check className="w-5 h-5" />
                       <span>Use Formulated Questions &amp; Continue</span>

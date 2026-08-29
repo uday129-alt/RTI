@@ -9,9 +9,7 @@ const groq = isKeyValid ? new Groq({ apiKey }) : null;
 const GROQ_MODELS = [
   'llama-3.3-70b-versatile',
   'llama-3.1-8b-instant',
-  'llama-3.1-70b-versatile',
-  'mixtral-8x7b-32768',
-  'gemma2-9b-it'
+  'mixtral-8x7b-32768'
 ];
 
 export interface ExtractedIntent {
@@ -146,25 +144,34 @@ export async function improveRtiRequest(userQuery: string): Promise<ImprovedRequ
     const messages = [
       {
         role: 'system',
-        content: `You are an RTI (Right to Information) expert for Indian Central Government public authorities.
-Convert conversational user requests into clear, legally precise, numbered RTI questions asking for certified copies of official records, sanction orders, work orders, expenditure, and completion timelines.
-DO NOT fabricate facts or numbers.
-Return JSON format ONLY:
+        content: `You are an RTI question formulation assistant for Indian citizens.
+Convert the citizen's plain-language information request into 3 to 5 clear, precise, and answerable RTI questions.
+
+Rules:
+- Preserve the citizen's original intent.
+- Do not change what information the citizen is requesting.
+- Do not invent facts.
+- Do not provide answers.
+- Do not add information that was not requested.
+- Make questions specific and fact-based.
+- Prefer questions requesting existing records, documents, figures, dates, orders, reports or other information held by the public authority.
+- Avoid unnecessary legal terminology.
+- Do not mention that you are an AI.
+- Return JSON format ONLY:
 {
-  "summary": "Brief improved summary of request",
+  "summary": "Brief summary of information requirement",
   "questions": [
-    "1. Question asking for sanctioned amount and sanction order details",
-    "2. Question asking for designated agency/contractor and target completion date",
-    "3. Question asking for certified copies of expenditure recorded to date",
-    "4. Question asking for inspection reports or delay penalty proceedings"
+    "1. First specific RTI question requesting figures, budget or official records",
+    "2. Second specific RTI question requesting certified copies, sanction orders or allocations",
+    "3. Third specific RTI question requesting breakdown or status report"
   ],
-  "suggestedDepartment": "Exact Ministry or Department name",
-  "suggestedAuthority": "Public Information Officer, [Relevant Designation]"
+  "suggestedDepartment": "Likely Ministry or Department name",
+  "suggestedAuthority": "Public Information Officer"
 }`
       },
       {
         role: 'user',
-        content: `Original Request: "${userQuery}".`
+        content: `Citizen Query: "${userQuery}".`
       }
     ];
 
@@ -172,18 +179,23 @@ Return JSON format ONLY:
     if (content) {
       try {
         const parsed = JSON.parse(content);
-        return {
-          summary: parsed.summary || 'Certified information and records request',
-          questions: Array.isArray(parsed.questions) && parsed.questions.length > 0
-            ? parsed.questions
-            : [
-                `Please provide the sanctioned amount and sanction order date for: "${userQuery}".`,
-                `Please provide the name of the designated agency/contractor and scheduled completion date.`,
-                `Please provide certified copies of expenditure statements recorded to date for this work.`
-              ],
-          suggestedDepartment: parsed.suggestedDepartment || 'Ministry of Home Affairs',
-          suggestedAuthority: parsed.suggestedAuthority || 'Public Information Officer, Executive Engineer / Under Secretary'
-        };
+        const rawQs = Array.isArray(parsed.questions) ? parsed.questions : [];
+        const cleanedQs = rawQs.map((q: string, idx: number) => {
+          let trimmed = q.trim();
+          if (!/^\d+\./.test(trimmed)) {
+            trimmed = `${idx + 1}. ${trimmed}`;
+          }
+          return trimmed;
+        });
+
+        if (cleanedQs.length > 0) {
+          return {
+            summary: parsed.summary || 'Certified information and records request',
+            questions: cleanedQs,
+            suggestedDepartment: parsed.suggestedDepartment || 'Ministry of Home Affairs',
+            suggestedAuthority: parsed.suggestedAuthority || 'Public Information Officer'
+          };
+        }
       } catch {
         // Fallback below
       }
@@ -191,15 +203,32 @@ Return JSON format ONLY:
   }
 
   // Deterministic Fallback Logic
-  const queryTopic = userQuery.slice(0, 80);
+  const lower = userQuery.toLowerCase();
+  let questions: string[] = [];
+
+  if (lower.includes('railway') || lower.includes('train')) {
+    questions = [
+      `1. What was the total budget allocation made to Indian Railways for the financial year 2025–26?`,
+      `2. Please provide the details of the funds allocated to Indian Railways for the financial year 2025–26 under capital and operational heads.`,
+      `3. Please provide certified copies of records showing the category-wise budget allocation and expenditure planned for Indian Railways for 2025–26.`
+    ];
+  } else if (lower.includes('school') || lower.includes('education') || lower.includes('kv')) {
+    questions = [
+      `1. What is the total number of government schools / Kendriya Vidyalayas sanctioned and constructed during the financial year 2024–25?`,
+      `2. Please provide the district-wise details of funds allocated and utilized for government school infrastructure development.`,
+      `3. Please provide certified copies of sanction orders and completion records for newly constructed government schools.`
+    ];
+  } else {
+    questions = [
+      `1. What is the total budget sanctioned and funds allocated for the work/scheme regarding: "${userQuery}"?`,
+      `2. Please provide certified copies of official records, sanction orders, or guidelines issued for this requirement.`,
+      `3. Please provide details of the financial disbursement and target completion timelines recorded for this matter.`
+    ];
+  }
+
   return {
-    summary: `Request for official records regarding: ${queryTopic}`,
-    questions: [
-      `Please provide the sanctioned budget, sanction date, and sanction order number for the work/service concerning: "${userQuery}".`,
-      `Please provide certified copies of the Work Order / Contract Agreement issued along with designated completion timelines.`,
-      `Please provide the total financial disbursement and expenditure recorded against this project to date.`,
-      `If the project is delayed or incomplete, please provide copies of inspection logs and notices issued regarding the delay.`
-    ],
+    summary: `Information requirement: ${userQuery.slice(0, 80)}`,
+    questions,
     suggestedDepartment: 'Ministry of Home Affairs',
     suggestedAuthority: 'Public Information Officer'
   };

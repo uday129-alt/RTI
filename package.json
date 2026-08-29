@@ -10,6 +10,7 @@
     "seed": "node --import tsx/esm scripts/seed.mjs"
   },
   "dependencies": {
+    "@pinecone-database/pinecone": "^8.2.0",
     "bcryptjs": "^2.4.3",
     "canvas-confetti": "^1.9.3",
     "clsx": "^2.1.1",

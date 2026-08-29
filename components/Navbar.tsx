@@ -46,6 +46,7 @@ export default function Navbar() {
             {t('howItWorks')}
           </Link>
 
+
           <Link
             href="/search"
             className="px-4 py-2 min-h-[44px] flex items-center rounded hover:bg-slate-800 hover:text-white transition-colors whitespace-nowrap"

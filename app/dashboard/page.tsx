@@ -14,6 +14,7 @@ import FirstAppealModal from '@/components/FirstAppealModal';
 import { getTranslation } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 
+
 // Extended Timeline Stages including 30-day First Appeal
 const EXTENDED_TIMELINE_STAGES = [
   {
@@ -277,6 +278,7 @@ function MyApplicationsContent() {
   const [searchResult, setSearchResult] = useState<RtiRequestItem | null>(null);
   const [activeAppealApp, setActiveAppealApp] = useState<RtiRequestItem | null>(null);
 
+
   const fetchRequests = async () => {
     setLoading(true);
     try {
@@ -376,26 +378,28 @@ function MyApplicationsContent() {
       )}
 
       {/* Header */}
-      <div className="bg-white border border-slate-300 rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">
-            {getTranslation(preferredLang, 'myApplications')}
-          </h1>
-          <p className="text-slate-700 text-base sm:text-lg">
-            Track your submitted Central RTI applications, 30-day response deadlines, and First Appeals.
-          </p>
-        </div>
-        <Link
-          href="/rti/new"
-          className="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-3 min-h-[44px] rounded transition-colors flex items-center justify-center gap-2 text-base shadow-sm self-start sm:self-center"
-        >
-          <Plus className="w-5 h-5" />
-          <span>{getTranslation(preferredLang, 'fileRti')}</span>
-        </Link>
-      </div>
+          <div className="bg-white border border-slate-300 rounded-lg p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div>
+              <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900">
+                {getTranslation(preferredLang, 'myApplications')}
+              </h1>
+              <p className="text-slate-700 text-base sm:text-lg">
+                Track your submitted Central RTI applications, 30-day response deadlines, and First Appeals.
+              </p>
+            </div>
+            <Link
+              href="/rti/new"
+              className="bg-amber-600 hover:bg-amber-700 text-white font-semibold px-6 py-3 min-h-[44px] rounded transition-colors flex items-center justify-center gap-2 text-base shadow-sm self-start sm:self-center"
+            >
+              <Plus className="w-5 h-5" />
+              <span>{getTranslation(preferredLang, 'fileRti')}</span>
+            </Link>
+          </div>
 
-      {/* Search/Tracking box */}
-      <TrackingSearch onFound={(r) => { setSearchResult(r); }} />
+          {/* Search/Tracking box */}
+          <TrackingSearch onFound={(r) => { setSearchResult(r); }} />
+
+
 
       {/* Search result */}
       {searchResult && (
@@ -530,18 +534,9 @@ function MyApplicationsContent() {
               </div>
             );
           })}
-
-          <div className="px-6 py-4 bg-slate-50 flex justify-end">
-            <button
-              onClick={fetchRequests}
-              className="text-sm text-amber-800 hover:underline flex items-center gap-1.5 font-semibold"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>Refresh</span>
-            </button>
-          </div>
         </div>
       )}
+
 
       {/* FIRST APPEAL REVIEW MODAL */}
       {activeAppealApp && (

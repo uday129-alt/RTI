@@ -23,16 +23,12 @@ export default function Homepage() {
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
       <section className="bg-white border border-slate-300 rounded-xl px-8 lg:px-16 py-14 lg:py-20 text-center space-y-7 shadow-sm">
 
-        <div className="inline-flex items-center gap-2 bg-slate-100 border border-slate-300 text-slate-700 px-4 py-1.5 rounded text-sm font-semibold uppercase tracking-wider">
-          <span>{t('heroPortalBadge')}</span>
-        </div>
-
-        <h1 className="text-4xl lg:text-5xl xl:text-6xl font-extrabold text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
-          {t('heroTitle')}
+        <h1 className="text-4xl lg:text-6xl xl:text-7xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
+          RTI THAT MOVES INDIA
         </h1>
 
-        <p className="text-lg lg:text-xl text-slate-700 max-w-2xl mx-auto font-normal leading-relaxed">
-          {t('heroDesc')}
+        <p className="text-lg lg:text-xl text-slate-700 max-w-2xl mx-auto font-medium leading-relaxed">
+          Understand your RTI, find the right public authority, and prepare your application step by step.
         </p>
 
         {/* Journey Pills */}
@@ -50,23 +46,23 @@ export default function Homepage() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
             href="/rti/new"
-            className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-semibold px-10 py-4 min-h-[52px] rounded shadow-sm transition-colors text-lg flex items-center justify-center gap-2"
+            className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-extrabold px-9 py-4 min-h-[54px] rounded-lg shadow-md transition-all text-xl flex items-center justify-center gap-3"
           >
-            <FileText className="w-5 h-5" />
-            <span>{t('startFilingRti')}</span>
+            <FileText className="w-6 h-6" />
+            <span>Start Filling an RTI</span>
           </Link>
 
           <Link
             href="/search"
-            className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-semibold px-9 py-4 min-h-[52px] rounded shadow-sm transition-colors text-lg flex items-center justify-center gap-2"
+            className="w-full sm:w-auto bg-slate-800 hover:bg-slate-900 text-white font-bold px-8 py-4 min-h-[54px] rounded-lg shadow-sm transition-all text-lg flex items-center justify-center gap-2"
           >
-            <Search className="w-5 h-5" />
-            <span>{t('searchBeforeFiling')}</span>
+            <Search className="w-5 h-5 text-amber-400" />
+            <span>Search Before Filing</span>
           </Link>
         </div>
 
-        <p className="text-sm text-slate-500 italic">
-          {t('prototypeDisclaimer')}
+        <p className="text-sm text-slate-500 italic max-w-2xl mx-auto">
+          RTI Citizen is a citizen-focused prototype designed to make the RTI process easier to understand. It is not an official government website.
         </p>
       </section>
 

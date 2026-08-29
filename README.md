@@ -60,7 +60,31 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 # Auth Secret for Session Handling
 AUTH_SECRET=rti_saathi_demo_secret_key_2026_secure_32char
+
+# Pinecone Vector Database Config
+PINECONE_API_KEY=pcsk_your_pinecone_api_key_here
+PINECONE_INDEX=rti-responses
+PINECONE_NAMESPACE=default
 ```
+
+---
+
+## 🌲 Pinecone Vector Database & Mock CSV Ingestion
+
+The feature **"Check Existing RTI Answers"** uses Pinecone vector search over `data/mock_india_central_rti_responses_100.csv`.
+
+To run the CSV ingestion script:
+
+```bash
+# 1. Add your Pinecone API Key in .env:
+# PINECONE_API_KEY=pcsk_...
+
+# 2. Run the idempotent ingestion script:
+node scripts/ingest-pinecone.mjs
+```
+
+> **Note:** If `PINECONE_API_KEY` is omitted, the application automatically operates in local semantic vector search mode so the prototype is 100% functional out of the box.
+
 
 ---
 
