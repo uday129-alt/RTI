@@ -7,12 +7,14 @@ import { Suspense } from 'react';
 import {
   FileText, Download, Plus, Clock, Building,
   RefreshCw, ChevronDown, ChevronUp, CheckCircle2, Circle,
-  Search, X, AlertCircle, ShieldCheck, AlertTriangle, Send
+  Search, X, AlertCircle, ShieldCheck, AlertTriangle, Send,
+  Flame, Info, Sparkles
 } from 'lucide-react';
 import { RtiRequestItem } from '@/data/mockData';
 import FirstAppealModal from '@/components/FirstAppealModal';
 import { getTranslation } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
+import { evaluateSpecialAppealStatus } from '@/lib/classification';
 
 
 // Extended Timeline Stages including 30-day First Appeal
@@ -451,6 +453,9 @@ function MyApplicationsContent() {
             const isHighlighted = searchParams.get('highlight') === (req.applicationNumber || req.referenceNumber);
             const isAppOverdue = req.status === 'RESPONSE_OVERDUE' || req.firstAppeal?.status === 'PREPARED';
 
+            const specialStatus = evaluateSpecialAppealStatus(req);
+            const isSpecial = specialStatus.isSpecial;
+
             return (
               <div
                 key={req._id}
@@ -459,8 +464,20 @@ function MyApplicationsContent() {
               >
                 <div className="p-5 sm:px-6 sm:py-5 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center">
 
-                  <div className="sm:col-span-6 space-y-1.5">
+                  <div className="sm:col-span-6 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* Classification Badge */}
+                      {isSpecial ? (
+                        <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-600 to-orange-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-md tracking-wide shadow-sm">
+                          <Flame className="w-3.5 h-3.5 fill-white" />
+                          <span>{specialStatus.badgeLabel}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs px-2.5 py-1 rounded-md">
+                          <span>Regular RTI</span>
+                        </span>
+                      )}
+
                       <span className={`text-xs font-semibold px-2.5 py-1 rounded border ${
                         isAppOverdue
                           ? 'bg-amber-100 text-amber-950 border-amber-300'
@@ -481,14 +498,24 @@ function MyApplicationsContent() {
                         </span>
                       )}
                     </div>
+
                     <h3 className="font-bold text-slate-900 text-lg leading-snug">{req.title}</h3>
+
+                    {/* Plain language explanation for Database Match / Frequently Asked */}
+                    {isSpecial && (
+                      <p className="text-xs text-amber-950 bg-amber-50 border border-amber-300 rounded px-2.5 py-1.5 flex items-start gap-1.5 font-medium leading-relaxed">
+                        <Info className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
+                        <span>{specialStatus.explanation}</span>
+                      </p>
+                    )}
+
                     <p className="text-sm text-slate-600 flex items-center gap-1">
                       <Clock className="w-4 h-4 text-slate-500" />
                       <span>Submitted {new Date(req.createdAt).toLocaleDateString('en-IN')}</span>
                     </p>
                   </div>
 
-                  <div className="sm:col-span-3 text-base text-slate-800 space-y-0.5">
+                  <div className="sm:col-span-3 text-base text-slate-800 space-y-1">
                     <div className="font-semibold text-slate-900 flex items-center gap-1.5">
                       <Building className="w-4 h-4 text-slate-600 flex-shrink-0" />
                       <span>{req.department}</span>
@@ -497,18 +524,53 @@ function MyApplicationsContent() {
                       <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
                       <span>Central Public Authority</span>
                     </div>
+                    {/* 7-Day Appeal Status Banner */}
+                    {isSpecial && (
+                      <div className="pt-1">
+                        {specialStatus.appealAvailable ? (
+                          <span className="inline-block text-[11px] font-extrabold text-emerald-900 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded">
+                            First Appeal available ({specialStatus.daysRemaining} days remaining)
+                          </span>
+                        ) : (
+                          <span className="inline-block text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded">
+                            First Appeal window closed.
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="sm:col-span-3 flex sm:justify-end items-center gap-2 flex-wrap">
-                    {isAppOverdue && (
-                      <button
-                        onClick={() => setActiveAppealApp(req)}
-                        className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 min-h-[40px] rounded text-xs font-bold transition-colors flex items-center gap-1"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Appeal</span>
-                      </button>
+                    {/* APPEAL BUTTON LOGIC */}
+                    {isSpecial ? (
+                      specialStatus.appealAvailable ? (
+                        <button
+                          onClick={() => setActiveAppealApp(req)}
+                          className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 min-h-[40px] rounded text-xs font-bold transition-colors flex items-center gap-1 shadow-sm"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>File First Appeal</span>
+                        </button>
+                      ) : (
+                        <button
+                          disabled
+                          className="bg-slate-200 text-slate-400 px-3 py-2 min-h-[40px] rounded text-xs font-bold cursor-not-allowed flex items-center gap-1"
+                        >
+                          <span>Appeal Closed</span>
+                        </button>
+                      )
+                    ) : (
+                      isAppOverdue && (
+                        <button
+                          onClick={() => setActiveAppealApp(req)}
+                          className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 min-h-[40px] rounded text-xs font-bold transition-colors flex items-center gap-1"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Appeal</span>
+                        </button>
+                      )
                     )}
+
                     <button
                       onClick={() => toggleExpand(req._id)}
                       className="bg-white border border-amber-300 hover:bg-amber-50 text-amber-900 px-3 py-2 min-h-[40px] rounded text-sm font-semibold transition-colors flex items-center gap-1.5"

@@ -3,6 +3,8 @@ import { getDb } from '@/lib/mongodb';
 import { SEED_DEMO_REQUESTS, RtiRequestItem } from '@/data/mockData';
 import { calculateResponseDueDate, isResponseOverdue, generateFirstAppealDraft } from '@/lib/firstAppeal';
 
+import { classifyRtiQuestion } from '@/lib/classification';
+
 // In-memory store for fallback mode when MongoDB is not connected
 const inMemoryStore: Map<string, RtiRequestItem> = new Map();
 SEED_DEMO_REQUESTS.forEach(req => inMemoryStore.set(req._id || 'req_demo_01', req));
@@ -121,6 +123,8 @@ export async function POST(request: Request) {
     const dueDateIso = calculateResponseDueDate(nowIso);
     const paidAt = payment?.status === 'SUCCESS' ? nowIso : null;
 
+    const classInfo = classifyRtiQuestion(originalRequest);
+
     const newRti: RtiRequestItem = {
       _id: `req_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       userId: 'user_demo_01',
@@ -144,6 +148,10 @@ export async function POST(request: Request) {
       status: 'Under Processing',
       applicationNumber,
       referenceNumber: applicationNumber,
+      questionClassification: classInfo.classification,
+      specialAppealEligible: classInfo.isSpecialAppealEligible,
+      specialAppealWindowDays: classInfo.appealWindowDays,
+      matchedResponseId: classInfo.matchedItem?.response_id,
       payment: payment || {
         status: 'SUCCESS',
         amount: 10,

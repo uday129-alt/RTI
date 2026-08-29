@@ -78,6 +78,10 @@ export interface RtiRequestItem {
   firstAppealEnabled?: boolean;
   firstAppeal?: FirstAppealRecord;
   timeline?: TimelineEntry[];
+  questionClassification?: 'DATABASE_MATCH' | 'MOST_ASKED' | 'MOST_ASKED_AND_DATABASE_MATCH' | 'REGULAR';
+  specialAppealEligible?: boolean;
+  specialAppealWindowDays?: number;
+  matchedResponseId?: string;
   isDemo?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -91,6 +95,51 @@ export interface StateRtiPortalItem {
 }
 
 export const SEED_PUBLIC_SOURCES: PublicSourceItem[] = [
+  {
+    sourceName: "PM-KISAN",
+    department: "Ministry of Agriculture and Farmers Welfare",
+    topics: ["pm-kisan", "pm kisan", "pradhan mantri kisan samman nidhi", "farmer subsidy", "dbt"],
+    description: "Official portal containing PM-KISAN scheme information and related beneficiary/payment/program data.",
+    officialUrl: "https://pmkisan.gov.in/",
+    keywords: ["pm-kisan", "pm kisan", "kisan", "farmer", "agriculture", "samman nidhi", "dbt", "pmkisan"],
+    active: true
+  },
+  {
+    sourceName: "Digital India — PM-KISAN",
+    department: "Ministry of Electronics & Information Technology",
+    topics: ["pm-kisan", "digital india", "pm kisan initiative"],
+    description: "Government information about the PM-KISAN scheme and its implementation.",
+    officialUrl: "https://www.digitalindia.gov.in/initiative/pm-kisan/",
+    keywords: ["pm-kisan", "pm kisan", "digital india", "kisan initiative"],
+    active: true
+  },
+  {
+    sourceName: "Ministry of Railways (Indian Railways Portal)",
+    department: "Ministry of Railways",
+    topics: ["railway budget", "train allocations", "rail infrastructure", "railway expenditure"],
+    description: "Official portal for Indian Railways budget allocations, project sanctions, train operations, and annual performance reports.",
+    officialUrl: "https://indianrailways.gov.in/",
+    keywords: ["railway", "railways", "train", "rail", "railway budget", "irctc", "railway allocation"],
+    active: true
+  },
+  {
+    sourceName: "National Cyber Crime Reporting Portal (I4C)",
+    department: "Ministry of Home Affairs",
+    topics: ["cybercrime", "cyber crime", "i4c", "cyber security", "home affairs"],
+    description: "Official portal under the Ministry of Home Affairs for cybercrime reporting, helpline statistics, and public cyber safety advisories.",
+    officialUrl: "https://cybercrime.gov.in/",
+    keywords: ["cybercrime", "cyber crime", "cyber", "i4c", "home affairs", "mha", "crime statistics"],
+    active: true
+  },
+  {
+    sourceName: "Ministry of Home Affairs (MHA)",
+    department: "Ministry of Home Affairs",
+    topics: ["internal security", "cybercrime funds", "police grants", "mha schemes"],
+    description: "Official Ministry of Home Affairs portal for central internal security grants, cybercrime scheme allocations, and central police funding.",
+    officialUrl: "https://mha.gov.in/",
+    keywords: ["home affairs", "mha", "cybercrime", "cyber crime", "security", "internal security"],
+    active: true
+  },
   {
     sourceName: "Ministry of Road Transport and Highways (MoRTH)",
     department: "Road Transport & Highways",

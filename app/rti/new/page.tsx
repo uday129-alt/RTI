@@ -269,7 +269,7 @@ function RtiWizardContent() {
 
   // ─── STEP 2 -> STEP 3: SEARCH BEFORE YOU FILE ───────────────────────────────
 
-  const handleProceedFromJurisdiction = () => {
+  const handleProceedFromJurisdiction = async () => {
     if (!form.department.trim()) {
       setValidationError('Please select a Central Ministry or Department.');
       return;
@@ -278,12 +278,27 @@ function RtiWizardContent() {
     setForm(prev => ({ ...prev, authorityConfirmed: true }));
     setStep(3);
 
-    const qLower = form.originalRequest.toLowerCase();
-    const matched = SEED_PUBLIC_SOURCES.filter(src =>
-      src.keywords.some(k => qLower.includes(k.toLowerCase())) ||
-      qLower.includes(src.department.toLowerCase())
-    );
-    setSearchMatches(matched.length > 0 ? matched : SEED_PUBLIC_SOURCES.slice(0, 2));
+    // Fetch topic-relevant public sources via search relevance API
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: form.originalRequest })
+      });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.sources) && data.sources.length > 0) {
+        setSearchMatches(data.sources);
+      } else {
+        const qLower = form.originalRequest.toLowerCase();
+        const matched = SEED_PUBLIC_SOURCES.filter(src =>
+          src.keywords.some(k => qLower.includes(k.toLowerCase())) ||
+          qLower.includes(src.department.toLowerCase())
+        );
+        setSearchMatches(matched.length > 0 ? matched : SEED_PUBLIC_SOURCES.slice(0, 2));
+      }
+    } catch (err) {
+      console.warn('Public source search API call failed:', err);
+    }
 
     // Only trigger RTI Scout vector search if the citizen opted in
     if (form.enableRtiScout) {
@@ -1162,6 +1177,11 @@ function RtiWizardContent() {
                       </a>
                     </div>
                     <p className="text-sm text-slate-700 leading-relaxed">{src.description}</p>
+                    {(src as any).matchReason && (
+                      <p className="text-xs text-amber-950 bg-amber-50 px-2.5 py-1 rounded border border-amber-200 font-medium">
+                        <strong>Relevance:</strong> {(src as any).matchReason}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
